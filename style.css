@@ -11,9 +11,27 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-direction: column;
+  gap: 16px;
   min-height: 100vh;
   user-select: none;
 }
+
+/* ---- Título ---- */
+.title {
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: 8px;
+  margin-right: -8px; /* compensa el espaciado final para centrar */
+  text-align: center;
+}
+
+.title span:nth-child(1) { color: #e57373; }
+.title span:nth-child(2) { color: #ffb74d; }
+.title span:nth-child(3) { color: #fff176; }
+.title span:nth-child(4) { color: #81c784; }
+.title span:nth-child(5) { color: #4dd0e1; }
+.title span:nth-child(6) { color: #ba68c8; }
 
 .wrapper {
   position: relative;
