@@ -13,7 +13,11 @@ const COLORS = [
   '#e57373', // Z - red
   '#90caf9', // J - azul pálido
   '#ffb74d', // L - orange
+  '#424242', // Bomba
 ];
+
+const BOMB = 8;
+const EXPLOSION_MS = 200;
 
 const PIECES = [
   null,
@@ -24,6 +28,7 @@ const PIECES = [
   [[5,5,0],[0,5,5],[0,0,0]],                  // Z
   [[6,0,0],[6,6,6],[0,0,0]],                  // J
   [[0,0,7],[7,7,7],[0,0,0]],                  // L
+  [[8]],                                       // Bomba
 ];
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
@@ -43,14 +48,14 @@ const themeBtn = document.getElementById('theme-toggle');
 
 let gridColor = '#22222e';
 
-let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId, explosion;
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
 }
 
 function randomPiece() {
-  const type = Math.floor(Math.random() * 7) + 1;
+  const type = Math.floor(Math.random() * (PIECES.length - 1)) + 1;
   const shape = PIECES[type].map(row => [...row]);
   return { type, shape, x: Math.floor(COLS / 2) - Math.floor(shape[0].length / 2), y: 0 };
 }
@@ -115,6 +120,13 @@ function clearLines() {
   }
 }
 
+function explode(cx, cy) {
+  for (let r = cy - 1; r <= cy + 1; r++)
+    for (let c = cx - 1; c <= cx + 1; c++)
+      if (r >= 0 && r < ROWS && c >= 0 && c < COLS) board[r][c] = 0;
+  explosion = { x: cx, y: cy, t: performance.now() };
+}
+
 function ghostY() {
   let gy = current.y;
   while (!collide(current.shape, current.x, gy + 1)) gy++;
@@ -139,8 +151,12 @@ function softDrop() {
 }
 
 function lockPiece() {
-  merge();
-  clearLines();
+  if (current.type === BOMB) {
+    explode(current.x, current.y);
+  } else {
+    merge();
+    clearLines();
+  }
   spawn();
 }
 
@@ -163,12 +179,45 @@ function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
   const color = COLORS[colorIndex];
   context.globalAlpha = alpha ?? 1;
+  if (colorIndex === BOMB) {
+    drawBomb(context, x, y, size);
+    context.globalAlpha = 1;
+    return;
+  }
   context.fillStyle = color;
   context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
   // highlight
   context.fillStyle = 'rgba(255,255,255,0.12)';
   context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
   context.globalAlpha = 1;
+}
+
+function drawBomb(context, x, y, size) {
+  const cx = x * size + size / 2;
+  const cy = y * size + size / 2 + size * 0.06;
+  const rad = size * 0.34;
+  // cuerpo
+  context.fillStyle = COLORS[BOMB];
+  context.beginPath();
+  context.arc(cx, cy, rad, 0, Math.PI * 2);
+  context.fill();
+  // brillo
+  context.fillStyle = 'rgba(255,255,255,0.25)';
+  context.beginPath();
+  context.arc(cx - rad * 0.35, cy - rad * 0.35, rad * 0.25, 0, Math.PI * 2);
+  context.fill();
+  // mecha
+  context.strokeStyle = '#a1887f';
+  context.lineWidth = Math.max(1.5, size * 0.07);
+  context.beginPath();
+  context.moveTo(cx + rad * 0.5, cy - rad * 0.8);
+  context.quadraticCurveTo(cx + rad * 0.9, cy - rad * 1.3, cx + rad * 1.1, cy - rad * 1.15);
+  context.stroke();
+  // chispa
+  context.fillStyle = '#ff9800';
+  context.beginPath();
+  context.arc(cx + rad * 1.1, cy - rad * 1.15, size * 0.08, 0, Math.PI * 2);
+  context.fill();
 }
 
 function drawGrid() {
@@ -196,6 +245,19 @@ function draw() {
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       drawBlock(ctx, c, r, board[r][c], BLOCK);
+
+  // destello de explosión
+  if (explosion) {
+    const elapsed = performance.now() - explosion.t;
+    if (elapsed < EXPLOSION_MS) {
+      ctx.globalAlpha = 0.6 * (1 - elapsed / EXPLOSION_MS);
+      ctx.fillStyle = '#ffb300';
+      ctx.fillRect((explosion.x - 1) * BLOCK, (explosion.y - 1) * BLOCK, 3 * BLOCK, 3 * BLOCK);
+      ctx.globalAlpha = 1;
+    } else {
+      explosion = null;
+    }
+  }
 
   // ghost
   const gy = ghostY();
@@ -286,6 +348,7 @@ function init() {
   gameOver = false;
   dropInterval = 1000;
   dropAccum = 0;
+  explosion = null;
   lastTime = performance.now();
   next = randomPiece();
   spawn();
