@@ -19,9 +19,10 @@ All logic lives in `game.js` (single classic script, `'use strict'`, no modules)
 - **Board**: `ROWS × COLS` matrix; each cell is `0` or a piece type index 1–7. The same index is the value inside `PIECES[type]` shapes and the key into `COLORS`, so these three must stay aligned.
 - **Pieces**: square matrices; rotation is `rotateCW` (transpose + reverse) with simple wall kicks in `tryRotate` (x offsets 0, -1, 1, -2, 2). Only clockwise rotation exists.
 - **Collision**: `collide(shape, ox, oy)` is the single source of truth for movement, rotation, ghost (`ghostY`), and spawn/game-over checks. Cells with `y < 0` are allowed.
-- **Loop**: `requestAnimationFrame` loop accumulates `dt` into `dropAccum`; gravity step when it exceeds `dropInterval`. Pause/game-over cancel the frame via `animId`; unpausing restarts `loop`.
+- **Loop**: `requestAnimationFrame` loop accumulates `dt` into `dropAccum`; gravity step when it exceeds `dropInterval`. Pause/game-over cancel the frame via `animId`; unpausing resets `dropAccum` and restarts `loop`.
+- **Pause menu**: `P`/`Escape` → `togglePause()` opens `#pause-menu` (separate from `#overlay`, which is game-over only). While `paused`, the keydown handler routes everything to `handlePauseMenuKey()` (arrow navigation, P/Esc to resume; game keys blocked). On close, keys still held (`heldKeys`) are copied into `suppressedKeys` and ignored until keyup. Start level (1–10) is `startLevel`, persisted in `localStorage 'startLevel'`; `init()` copies it into `baseLevel`, so changing it mid-game only affects the next game.
 - **Lock sequence**: `lockPiece()` → `merge()` → `clearLines()` (scoring, level, speed) → `spawn()` (game over if new piece collides).
-- **Scoring**: `LINE_SCORES[cleared] * level`; soft drop +1/row, hard drop +2/row. Level = `floor(lines/10)+1`; `dropInterval = max(100, 1000 - (level-1)*90)`.
+- **Scoring**: `LINE_SCORES[cleared] * level`; soft drop +1/row, hard drop +2/row. Level = `max(baseLevel, floor(lines/10)+1)`; `dropInterval = speedForLevel(level)` = `max(100, 1000 - (level-1)*90)`.
 - **Rendering**: full redraw each frame in `draw()` (grid, board, ghost at alpha 0.2, current piece). Next-piece preview drawn only on `spawn()` via `drawNext()` into a 4×4 / 120px canvas.
 
 ## Gotchas
