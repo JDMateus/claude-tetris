@@ -22,7 +22,8 @@ All logic lives in `game.js` (single classic script, `'use strict'`, no modules)
 - **Loop**: `requestAnimationFrame` loop accumulates `dt` into `dropAccum`; gravity step when it exceeds `dropInterval`. Pause/game-over cancel the frame via `animId`; unpausing restarts `loop`.
 - **Lock sequence**: `lockPiece()` → `merge()` → `clearLines()` (scoring, level, speed) → `spawn()` (game over if new piece collides).
 - **Scoring**: `LINE_SCORES[cleared] * level`; soft drop +1/row, hard drop +2/row. Level = `floor(lines/10)+1`; `dropInterval = max(100, 1000 - (level-1)*90)`.
-- **Rendering**: full redraw each frame in `draw()` (grid, board, ghost at alpha 0.2, current piece). Next-piece preview drawn only on `spawn()` via `drawNext()` into a 4×4 / 120px canvas.
+- **Rendering**: full redraw each frame in `draw()` (background, grid, board, ghost at alpha 0.2, current piece). Next-piece preview drawn only on `spawn()` via `drawNext()` into a 4×4 / 120px canvas.
+- **Skins**: `SKINS = { retro, neon, pastel, pixel }`, active one in `skin`. Each has `colors` (aligned with `COLORS`, indices 1–7; `retro.colors` *is* `COLORS`), `boardBg` (`null` = transparent canvas so the CSS `--panel-bg` of the light/dark theme shows; Neon forces `#000`), `grid` (`null` = theme `gridColor`), and `drawCell(ctx, px, py, size, color)`. `drawBlock` wraps `drawCell` in `save()/restore()` with `globalAlpha` already set, so a skin may change `shadowBlur`/`lineWidth` freely but must *multiply* `globalAlpha`, never assign it (ghost). `paintBackground` paints both canvases. `setSkin(name)` persists to `localStorage 'skin'`, sets `<html data-skin>` (CSS hooks) and repaints like `setTheme`. `#skin-select` stops keydown propagation so its native arrow handling doesn't double as game input, and blurs on change.
 
 ## Gotchas
 
