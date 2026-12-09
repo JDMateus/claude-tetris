@@ -22,10 +22,12 @@ All logic lives in `game.js` (single classic script, `'use strict'`, no modules)
 - **Loop**: `requestAnimationFrame` loop accumulates `dt` into `dropAccum`; gravity step when it exceeds `dropInterval`. Pause/game-over cancel the frame via `animId`; unpausing restarts `loop`.
 - **Lock sequence**: `lockPiece()` → `merge()` → `clearLines()` (scoring, level, speed) → `spawn()` (game over if new piece collides).
 - **Scoring**: `LINE_SCORES[cleared] * level`; soft drop +1/row, hard drop +2/row. Level = `floor(lines/10)+1`; `dropInterval = max(100, 1000 - (level-1)*90)`.
+- **Records**: `localStorage['tetris-records']` = `{ top: [{name, score, lines, level, date}] (máx 5), bestCombo, maxLines }`, loaded/validated by `loadRecords()`, written by `saveRecords()`. On load `showStartScreen()` shows `#start-screen` (game doesn't start until "Jugar" → `startGame()` → `init()`; `started` flag gates keyboard input). `lockPiece()` tracks `combo` (consecutive line-clearing locks; best combo only counts ≥2) via `clearLines()`'s return value. `endGame()` → `showGameOverRecords()` updates bestCombo/maxLines and, if the score qualifies, shows `#name-form`; `saveName()` → `commitPending()` inserts and highlights the row; `init()` auto-saves an unsaved qualifying score as "Anónimo". Records are re-read from storage before each write. Render user names with `textContent` only.
 - **Rendering**: full redraw each frame in `draw()` (grid, board, ghost at alpha 0.2, current piece). Next-piece preview drawn only on `spawn()` via `drawNext()` into a 4×4 / 120px canvas.
 
 ## Gotchas
 
 - Changing `COLS`, `ROWS`, or `BLOCK` requires updating `<canvas id="board">` width/height in `index.html` (`COLS*BLOCK` × `ROWS*BLOCK`).
 - Adding a piece type: extend `PIECES` and `COLORS` together and update the hardcoded `* 7` in `randomPiece()`.
+- The global keydown handler ignores events from `<input>`/`<textarea>` so typing a name doesn't trigger game keys.
 - `updateHUD()` must be called after score/lines/level changes; the DOM isn't reactive.

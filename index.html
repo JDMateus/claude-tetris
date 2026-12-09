@@ -62,7 +62,34 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <div id="go-records" class="records hidden">
+          <p id="go-records-msg" class="records-msg"></p>
+          <form id="name-form" class="name-form hidden" autocomplete="off">
+            <input id="name-input" type="text" maxlength="12" placeholder="Tu nombre" aria-label="Nombre del jugador" />
+            <button id="name-save" type="submit">Guardar</button>
+          </form>
+          <table class="records-table">
+            <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Nivel</th></tr></thead>
+            <tbody id="go-records-body"></tbody>
+          </table>
+          <p class="records-stats">Mejor combo: <span id="go-best-combo">0</span> · Líneas máx.: <span id="go-max-lines">0</span></p>
+        </div>
         <button id="restart-btn">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="start-screen" class="overlay start-screen">
+      <div class="overlay-box">
+        <p class="start-title">RÉCORDS</p>
+        <div class="records">
+          <table class="records-table">
+            <thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Líneas</th><th>Nivel</th></tr></thead>
+            <tbody id="start-records-body"></tbody>
+          </table>
+          <p class="records-stats">Mejor combo: <span id="start-best-combo">0</span> · Líneas máx.: <span id="start-max-lines">0</span></p>
+        </div>
+        <button id="play-btn" type="button">Jugar</button>
+        <button id="reset-records-btn" type="button">Borrar récords</button>
       </div>
     </div>
   </div>

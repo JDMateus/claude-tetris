@@ -42,6 +42,7 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de récords local** (`localStorage`): top 5 puntuaciones con nombre, mejor combo y líneas máximas, visible en la pantalla de inicio y en el Game Over.
 
 ---
 
@@ -98,7 +99,8 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para los estados **PAUSA** y **GAME OVER** (en Game Over incluye la tabla de récords y el campo para el nombre).
+- Una pantalla de inicio (`#start-screen`) con la tabla de récords, el botón **Jugar** y el botón **Borrar récords**.
 
 ### 2. `style.css`
 
@@ -117,10 +119,14 @@ Contiene toda la lógica del juego. A grandes rasgos:
 - **Puntuación**: usa la tabla clásica `[0, 100, 300, 500, 800]` multiplicada por el nivel actual; el hard drop suma 2 puntos por celda recorrida y el soft drop 1 punto por fila.
 - **Nivel y velocidad**: el nivel sube cada 10 líneas; la velocidad de caída se calcula como `max(100, 1000 − (level − 1) × 90)` milisegundos.
 - **Ghost piece** (`ghostY`): proyecta la posición final de la pieza actual hacia abajo y la dibuja con `globalAlpha = 0.2`.
+- **Records** (`loadRecords` / `saveRecords`): se guardan en `localStorage` bajo la clave `tetris-records` como `{ top: [{ name, score, lines, level, date }], bestCombo, maxLines }`. Al terminar la partida, si la puntuación entra en el top 5 se pide el nombre y la nueva fila se resalta. El **combo** cuenta las piezas consecutivas que limpian al menos una línea (empieza a contar desde 2). Si se reinicia sin escribir el nombre, la puntuación se guarda como «Anónimo». Las **líneas máximas** son las líneas logradas en una sola partida.
 
 ### Flujo del juego
 
 ```
+showStartScreen()                   → tablero vacío + tabla de records
+  └─ botón "Jugar" → startGame() → init()
+
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -136,7 +142,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over** con la tabla de récords (y el campo de nombre si la puntuación entra en el top 5).
 
 ---
 
